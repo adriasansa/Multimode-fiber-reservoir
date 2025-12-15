@@ -22,7 +22,7 @@ from tqdm import tqdm
 
 def generate_sample(i, U, num_Modes, num_Photons=2):
         # Use Python's random or numpy; here we keep your style
-        params = [random.uniform(0, 1) for _ in range(4)]
+        params = [0, 0, 0, 0]#[random.uniform(0, 1) for _ in range(4)]
         U_init = unitary_Calculation(4)
         probs, fidelity = boson_Sampling_Run(parameters=params, U_init = U_init, U_resservoir = U, num_Modes=num_Modes)
 
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     num_Test  = 10
     n_samples = num_Train + num_Test
 
-    num_Modes = 7
+    num_Modes = 6
     U = unitary_Calculation(num_Modes) # fixed reservoir
     X = []
     y = []
