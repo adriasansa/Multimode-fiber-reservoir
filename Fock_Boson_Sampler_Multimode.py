@@ -1,7 +1,6 @@
-# set the random seed
 import numpy as np
 import random
-np.random.seed(41)
+np.random.seed(41) # set the random seed
 
 import os
 os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
@@ -36,6 +35,9 @@ def pure_state_fidelity_from_dm(rho, sigma):
     return float(np.real(F))
 
 def unitary_Calculation(num_Modes):
+    """
+    Calculates a random unitary matrix based on interferometer mesh (sketchy adria stuff though)
+    """
     random_Parameters = np.zeros([num_Modes, 2, num_Modes + 1]) # Not optimal, ~1/2 are unused
             
     boson_sampling_interferometer = sf.Program(num_Modes)
@@ -84,7 +86,9 @@ def initial_state(encoding, num_Modes, num_Photons):
     return boson_sampling
 
 def variation_state(encoding, U_init, num_Modes, num_Photons):
-
+    """
+    Generates a different state by passing an arbitrary matrix over just 4 modes
+    """
     boson_sampling = initial_state(encoding, num_Modes, num_Photons)
 
     with boson_sampling.context as q:
@@ -93,7 +97,9 @@ def variation_state(encoding, U_init, num_Modes, num_Photons):
     return boson_sampling
 
 def bs_program(encoding, U_init, R_resservoir, num_Modes, num_Photons):
-
+    """
+    Boson sampling by arbitrary unitary over all modes
+    """
     boson_sampling =  variation_state(encoding, U_init, num_Modes, num_Photons)
 
     with boson_sampling.context as q:    
@@ -103,7 +109,9 @@ def bs_program(encoding, U_init, R_resservoir, num_Modes, num_Photons):
 
 
 def boson_Sampling_Run(parameters, U_init, U_resservoir, measurement = "Fock", num_Modes = 5):
-
+    """
+    Runs the simulation, 3 instances in order to get the states of the initial state, the variation, and the probabilities after the reservoir.
+    """
     num_Photons = 2
 
     cutoff_dim = num_Photons + 1
@@ -119,9 +127,9 @@ def boson_Sampling_Run(parameters, U_init, U_resservoir, measurement = "Fock", n
     state2 = instance2.state
     probs = instance3.state.all_fock_probs()
 
-    rho_after  = full_dm(state,  num_Modes, cutoff_dim)
-    rho_before = full_dm(state2, num_Modes, cutoff_dim)
+    rho_after  = full_dm(state,  num_Modes, cutoff_dim) # density matrix of initial state
+    rho_before = full_dm(state2, num_Modes, cutoff_dim) # density martix of variation state
 
     fidelity = pure_state_fidelity_from_dm(rho_after, rho_before)
-
-    return probs, fidelity
+    # Returns probability list after the reservoir and fidelity between the two initial states
+    return probs, fidelity 
