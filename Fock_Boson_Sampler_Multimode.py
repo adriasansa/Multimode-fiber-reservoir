@@ -11,7 +11,8 @@ from strawberryfields.ops import *
 
 def full_dm(sf_state, num_Modes, cutoff):
     """
-    Convert a Strawberry Fields state into a full D x D density matrix.
+    Convert a Strawberry Fields state into a full D x D density matrix. D = cutoff**num_Modes
+    https://strawberryfields.readthedocs.io/en/stable/code/api/strawberryfields.backends.FockBackend.html
     """
     dm_tensor = sf_state.dm()  # shape: (cutoff,)* (2*num_Modes)
     D = cutoff ** num_Modes
@@ -69,18 +70,23 @@ def initial_state(encoding, num_Modes, num_Photons):
     boson_sampling = sf.Program(num_Modes)
 
     with boson_sampling.context as q:
-        # prepare the input fock states, 4 channels with 1 photon.
-        # S = Sgate(1) #Squeezed
-        S = Fock(1)  #Fock
-        for i in range(num_Modes):
-            if (i+1) <= num_Photons:
-                S | q[i]
-            else:
-                Vac | q[i]
+        cutoff = num_Photons+1
+        ket = np.zeros([cutoff]*num_Modes, dtype=np.complex128)
+        ket_ind = np.zeros(num_Modes, dtype=np.intp)
+        for i in range(num_Photons):
+            ket_ind[i*2] = 1 # I'm skipping for dual rail encoding
+        
+        ket[tuple(ket_ind)] = 1
+        # print("Initial state:", ket_ind)
+        sf.ops.Ket(ket) | q
+
+        # This old way of preparing states results in the backend using full density matrix! Slower.
+        # for i in range(num_Photons):
+        #     Fock(1) | q[2*i]
 
         # rotation gates -> Random initialization
-        for i in range(2):
-            BSgate(encoding[i], encoding[i+2])| (q[i], q[i+2])
+        for i in range(num_Photons):
+            BSgate(encoding[i], encoding[i+2])| (q[2*i], q[2*i+1])
             # Rgate(encoding[i])  | q[i]
 
     return boson_sampling
@@ -127,9 +133,23 @@ def boson_Sampling_Run(parameters, U_init, U_resservoir, measurement = "Fock", n
     state2 = instance2.state
     probs = instance3.state.all_fock_probs()
 
-    rho_after  = full_dm(state,  num_Modes, cutoff_dim) # density matrix of initial state
-    rho_before = full_dm(state2, num_Modes, cutoff_dim) # density martix of variation state
+    if state.is_pure & state2.is_pure:
+        state_flat = state.data.flatten()
+        state2_flat = state2.data.flatten()
+        inner_Product = sum( [state_flat[j]*np.conj(state2_flat[j]) for j in range(len(state_flat))] )
+        fidelity = abs(inner_Product)**2
 
-    fidelity = pure_state_fidelity_from_dm(rho_after, rho_before)
+    else: # This is written by chatGPT and not necessarily correct AFAIK
+        print("We lost purity.")
+        rho_after  = full_dm(state,  num_Modes, cutoff_dim) # density matrix of initial state
+        rho_before = full_dm(state2, num_Modes, cutoff_dim) # density martix of variation state
+
+        fidelity = pure_state_fidelity_from_dm(rho_after, rho_before)
+    
+    # import matplotlib.pyplot as plt
+    # plt.plot(state.data.flatten())
+    # plt.plot(state2.data.flatten())
+    # plt.show()
+
     # Returns probability list after the reservoir and fidelity between the two initial states
-    return probs, fidelity 
+    return probs, fidelity

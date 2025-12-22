@@ -21,7 +21,7 @@ from tqdm import tqdm
 
 def generate_sample(i, U, num_Modes, num_Photons=2):
         # Use Python's random or numpy; here we keep your style
-        params = [0, 0, 0, 0] #[random.uniform(0, 1) for _ in range(4)]
+        params = [np.pi/4, np.pi/4, 0, 0] #[random.uniform(0, 1) for _ in range(4)]
         U_init = unitary_Calculation(4) # Generate a new unitary that creates a random state in the first 4 modes
         probs, fidelity = boson_Sampling_Run(parameters=params, U_init = U_init, U_resservoir = U, num_Modes = num_Modes)
 
@@ -31,7 +31,7 @@ def generate_sample(i, U, num_Modes, num_Photons=2):
 
 if __name__ == "__main__":
     num_Train = 512
-    num_Test  = 10
+    num_Test  = 128
     n_samples = num_Train + num_Test
 
     num_Modes = 6
@@ -41,7 +41,7 @@ if __name__ == "__main__":
 
     # Parallel data generation
     results = Parallel(
-        n_jobs=-1,        # use all cores; or set to a number like 4/8
+        n_jobs=-1,        # -1 use all cores; or set to a 1 for debugging    !!!!!!!!!
         backend="loky"    # default, safe on most platforms
     )(
         delayed(generate_sample)(i, U, num_Modes)
@@ -77,4 +77,4 @@ if __name__ == "__main__":
 
     score = model.evaluate(X_test, y_test)
     print('Test loss:', score[0]) # MSE
-    print('Test accuracy:', score[1]) # MAE
+    print('Test error:', score[1]) # MAE
